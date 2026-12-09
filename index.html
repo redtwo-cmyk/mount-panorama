@@ -124,6 +124,13 @@ if(TK==='bathurst'){const KF=[[-400,null],[-300,4],[-205,9],[-168,5],[-132,-12],
  for(let k=0;k<KF.length-1;k++){const[a0,v0]=KF[k],[a1,v1]=KF[k+1];for(let i=a0;i<=a1;i++){const f=(i-a0)/(a1-a0),u=(1-Math.cos(f*Math.PI))/2;W[i-KF[0][0]]=v0+(v1-v0)*u}}
  for(let pass=0;pass<3;pass++){const C=W.slice();for(let i=12;i<W.length-12;i++){let t=0;for(let d=-12;d<=12;d++)t+=C[i+d];W[i]=t/25}}
  for(let i=0;i<W.length;i++){const j=(i+KF[0][0]+N)%N;E[j]=Math.max(LO[j]-8,Math.min(HI[j]+4,W[i]));PHI[j]=Math.max(PHI[j],E[j]+.3);PLO[j]=Math.min(PLO[j],E[j]-.3);HI[j]=Math.max(HI[j],E[j]);LO[j]=Math.min(LO[j],E[j])}}
+// Wanneroo main straight: clip Turn 1, run out to the outside (away from the pits), stay there down to the hairpin
+if(TK==='wanneroo'){const KF=[[-420,null],[-350,6],[-305,0],[-255,-5],[-150,-6],[0,-7.5],[270,-7.5],[330,-3],[450,null]];
+ KF[0][1]=E[(KF[0][0]+N)%N];KF[KF.length-1][1]=E[(KF[KF.length-1][0]+N)%N];
+ const W=new Float32Array(KF[KF.length-1][0]-KF[0][0]+1);
+ for(let k=0;k<KF.length-1;k++){const[a0,v0]=KF[k],[a1,v1]=KF[k+1];for(let i=a0;i<=a1;i++){const f=(i-a0)/(a1-a0),u=(1-Math.cos(f*Math.PI))/2;W[i-KF[0][0]]=v0+(v1-v0)*u}}
+ for(let pass=0;pass<4;pass++){const C=W.slice(),L=W.length-1;for(let i=1;i<L;i++){let t=0;for(let d=-12;d<=12;d++)t+=C[Math.max(0,Math.min(L,i+d))];W[i]=t/25}}
+ for(let i=0;i<W.length;i++){const j=(i+KF[0][0]+N)%N,w=Math.min(1,i/40,(W.length-1-i)/40);E[j]=Math.max(LO[j]-6,Math.min(HI[j]+2,E[j]*(1-w)+W[i]*w));PHI[j]=Math.max(PHI[j],E[j]+.3);PLO[j]=Math.min(PLO[j],E[j]-.3);HI[j]=Math.max(HI[j],E[j]);LO[j]=Math.min(LO[j],E[j])}}
 const LA=new Float32Array(N);for(let i=0;i<N;i++){const a=(i-3+N)%N,b=(i+3)%N;LA[i]=Math.atan2(T[b].y+T[b].ny*E[b]-T[a].y-T[a].ny*E[a],T[b].x+T[b].nx*E[b]-T[a].x-T[a].nx*E[a])}
 // ---- speed: corner speed from the racing line's radius, then Supercar braking (~1.5 g) and acceleration with drag (top ~298 km/h)
 const W=28,LAT=CAR.LAT,cap=new Float32Array(N);
