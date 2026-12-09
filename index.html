@@ -32,7 +32,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:gr
 </head>
 <body>
 <canvas id="c" aria-label="Little race cars lapping Mount Panorama while spectators watch"></canvas>
-<div class="card" id="card"><h1>Mount Panorama</h1><p>Race day on the mountain. Pinch or scroll to zoom, drag to look around, or tap P1, P2 or P3 to follow a car.</p></div>
+<div class="card" id="card"><h1>Mount Panorama</h1><p>Race day on the mountain, following the leader. Pinch or scroll to zoom, or drag to look around.</p></div>
 <nav class="bar" aria-label="Controls">
  <div class="seg" role="group" aria-label="Camera"><button data-f="0" aria-pressed="true">Free</button><button data-f="1" aria-pressed="false" aria-label="Follow the leader">P1</button><button data-f="2" aria-pressed="false" aria-label="Follow second place">P2</button><button data-f="3" aria-pressed="false" aria-label="Follow third place">P3</button></div>
  <span class="div" aria-hidden="true"></span>
@@ -193,7 +193,7 @@ const VW=()=>rot?ch:cw,VH=()=>rot?cw:ch;
 const s2w=(dx,dy)=>rot?[dy/cam.z,-dx/cam.z]:[dx/cam.z,dy/cam.z];   // screen offset -> world offset
 function home(){const cover=Math.max(VW()/IW,VH()/IH);cam.z=cover;minZ=cover;cam.x=rot?IW/2:1260;cam.y=rot?IH/2:600;clampCam()}
 function clampCam(){const hw=VW()/2/cam.z,hh=VH()/2/cam.z;cam.x=hw*2>=IW?IW/2:Math.max(hw,Math.min(IW-hw,cam.x));cam.y=hh*2>=IH?IH/2:Math.max(hh,Math.min(IH-hh,cam.y))}
-function resize(){dpr=Math.min(2,devicePixelRatio||1);cw=innerWidth;ch=innerHeight;cv.width=cw*dpr;cv.height=ch*dpr;if(!rotPicked||!$('lay').innerHTML)setRot(rotPicked?rot:ch>cw?1:0,false);if(!touched)home();else{minZ=Math.max(VW()/IW,VH()/IH);cam.z=Math.max(cam.z,minZ);clampCam()}}
+function resize(){dpr=Math.min(2,devicePixelRatio||1);cw=innerWidth;ch=innerHeight;cv.width=cw*dpr;cv.height=ch*dpr;if(!$('lay').innerHTML)setRot(rot,false);if(!touched)home();else{minZ=Math.max(VW()/IW,VH()/IH);cam.z=Math.max(cam.z,minZ);clampCam()}}
 addEventListener('resize',resize);
 const ptrs=new Map();let pinch=null;
 const zoomAt=(mx,my,nz)=>{let [ox,oy]=s2w(mx-cw/2,my-ch/2);const wx=cam.x+ox,wy=cam.y+oy;cam.z=Math.max(minZ,Math.min(6,nz));[ox,oy]=s2w(mx-cw/2,my-ch/2);cam.x=wx-ox;cam.y=wy-oy;clampCam()};
@@ -226,8 +226,8 @@ const setPause=v=>{paused=v;$('pause').innerHTML=v?ICON.play:ICON.pause;$('pause
 $('pause').addEventListener('click',()=>setPause(!paused));setPause(false);
 // follow a race position: the camera glides along with whichever car is in that place
 let follow=0,zoomGoal=0;
-function setFollow(n){follow=n;document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===n));
- zoomGoal=n&&cam.z<minZ*1.65?minZ*2.1:0;if(n)hideCard()}
+function setFollow(n,user=true){follow=n;document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===n));
+ zoomGoal=n&&cam.z<minZ*1.65?minZ*2.1:0;if(n&&user)hideCard()}
 document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>setFollow(+b.dataset.f)));
 // ---- drawing
 const K=.78;   // the picture is drawn looking down at an angle: ground is squashed vertically, and things have visible height
@@ -312,7 +312,7 @@ function frame(now){
   for(let k=0;k<n;k++){const d=DROPS[k];if(!paused){d.x+=ux*d.s*dt;d.y+=uy*d.s*dt;if(d.x<-20)d.x+=cw+40;if(d.x>cw+20)d.x-=cw+40;if(d.y<-20)d.y+=ch+40;if(d.y>ch+20)d.y-=ch+40}ctx.moveTo(d.x,d.y);ctx.lineTo(d.x-ux*d.l,d.y-uy*d.l)}
   ctx.stroke();ctx.fillStyle=`rgba(60,70,90,${.1*wet})`;ctx.fillRect(0,0,cw,ch)}
  requestAnimationFrame(frame)}
-resize();requestAnimationFrame(frame);
+resize();setFollow(1,false);requestAnimationFrame(frame);   // opens in Wide, following the leader
 }
 </script>
 </body>
