@@ -273,7 +273,8 @@ function frame(now){
  // rain, drawn over everything in screen space
  if(wet>.01){ctx.setTransform(dpr,0,0,dpr,0,0);const want=Math.min(600,cw*ch/1800);while(DROPS.length<want)DROPS.push({x:R()*cw,y:R()*ch,s:500+R()*300,l:10+R()*10});
   ctx.strokeStyle='rgba(225,232,245,.6)';ctx.lineWidth=1.2;ctx.beginPath();const n=Math.floor(DROPS.length*wet);
-  for(let k=0;k<n;k++){const d=DROPS[k];if(!paused){d.y+=d.s*dt;d.x+=d.s*.22*dt;if(d.y>ch){d.y=-20;d.x=R()*cw*1.2-cw*.2}if(d.x>cw)d.x-=cw}ctx.moveTo(d.x,d.y);ctx.lineTo(d.x-d.l*.22,d.y-d.l)}
+  const ux=rot?-1:.22,uy=rot?.22:1;   // same slant relative to the map in both layouts: in Tall it comes in from the right
+  for(let k=0;k<n;k++){const d=DROPS[k];if(!paused){d.x+=ux*d.s*dt;d.y+=uy*d.s*dt;if(d.x<-20)d.x+=cw+40;if(d.x>cw+20)d.x-=cw+40;if(d.y<-20)d.y+=ch+40;if(d.y>ch+20)d.y-=ch+40}ctx.moveTo(d.x,d.y);ctx.lineTo(d.x-ux*d.l,d.y-uy*d.l)}
   ctx.stroke();ctx.fillStyle=`rgba(60,70,90,${.1*wet})`;ctx.fillRect(0,0,cw,ch)}
  requestAnimationFrame(frame)}
 resize();requestAnimationFrame(frame);
