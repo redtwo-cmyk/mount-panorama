@@ -23,6 +23,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:gr
 .bar button:hover{background:rgba(42,36,24,.08)}
 .bar button[aria-pressed=true]{background:#2a2418;color:#fff}
 .bar .ic{padding:0;width:40px}
+#wx{position:relative}.auto{position:absolute;right:2px;bottom:3px;font:800 9px/12px -apple-system,system-ui,sans-serif;min-width:12px;padding:0 2px;border-radius:6px;background:#2a2418;color:#fff}
 .bar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .seg{display:flex;gap:2px;background:rgba(42,36,24,.07);border-radius:20px}
 .div{width:1px;height:24px;background:rgba(42,36,24,.15)}
@@ -198,7 +199,9 @@ function resize(){dpr=Math.min(2,devicePixelRatio||1);cw=innerWidth;ch=innerHeig
 addEventListener('resize',resize);
 const ptrs=new Map();let pinch=null;
 const zoomAt=(mx,my,nz)=>{let [ox,oy]=s2w(mx-cw/2,my-ch/2);const wx=cam.x+ox,wy=cam.y+oy;cam.z=Math.max(minZ,Math.min(6,nz));[ox,oy]=s2w(mx-cw/2,my-ch/2);cam.x=wx-ox;cam.y=wy-oy;clampCam()};
-const hideCard=()=>{if(!touched){touched=true;setTimeout(()=>document.getElementById('card').style.opacity=.0,1250)}};
+const hideCard=()=>{if(!touched){touched=true;setTimeout(fadeCard,1250)}};
+function fadeCard(){const c=document.getElementById('card');c.style.opacity=0;c.style.pointerEvents='none'}
+setTimeout(fadeCard,4000);   // the title bows out on its own after a few seconds
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});hideCard();
  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:cam.z}}});
 cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;
@@ -220,8 +223,10 @@ const $=id=>document.getElementById(id);
 function setRot(r,picked){if(picked)rotPicked=true;const was=rot;rot=r;
  $('lay').innerHTML=r?ICON.tall:ICON.wide;$('lay').setAttribute('aria-label',r?'Layout: tall. Switch to wide':'Layout: wide. Switch to tall');if(was!==r)home()}
 $('lay').addEventListener('click',()=>setRot(rot?0:1,true));
-const setWet=(w,auto)=>{wetT=w;if(!auto)autoWx=false;$('wx').innerHTML=w?ICON.rain:ICON.sun;$('wx').setAttribute('aria-label',(w?'Weather: wet':'Weather: dry')+(autoWx?', changing on its own. Tap to choose ':'. Tap for ')+(w?'dry':'rain'))};
-$('wx').addEventListener('click',()=>setWet(wetT?0:1));setWet(0,true);
+const setWet=(w,auto)=>{wetT=w;if(!auto)autoWx=false;$('wx').innerHTML=(w?ICON.rain:ICON.sun)+(autoWx?'<span class="auto" aria-hidden="true">A</span>':'');
+ $('wx').setAttribute('aria-label',autoWx?`Weather: automatic, ${w?'raining':'dry'} now. Tap for dry`:w?'Weather: wet. Tap for automatic':'Weather: dry. Tap for wet')};
+// weather button cycles Auto -> Dry -> Wet -> Auto
+$('wx').addEventListener('click',()=>{if(autoWx)setWet(0);else if(!wetT)setWet(1);else{autoWx=true;nextWx=Math.max(...cars.map(tot))+LAP_M*(.5+R());setWet(wetT,true)}});setWet(0,true);
 $('reset').innerHTML=ICON.reset;$('reset').addEventListener('click',()=>{setFollow(0);home()});
 const setPause=v=>{paused=v;$('pause').innerHTML=v?ICON.play:ICON.pause;$('pause').setAttribute('aria-label',v?'Play':'Pause')};
 $('pause').addEventListener('click',()=>setPause(!paused));setPause(false);
