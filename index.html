@@ -22,13 +22,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:gr
 button{font:600 16px -apple-system,system-ui,sans-serif;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:rgba(255,250,238,.9);color:#2a2418;box-shadow:0 3px 12px rgba(0,0,0,.18);cursor:pointer}
 button[aria-pressed=true]{background:#2a2418;color:#fff}
 .seg{display:flex;gap:2px;background:rgba(255,250,238,.9);border-radius:22px;box-shadow:0 3px 12px rgba(0,0,0,.18)}.seg button{box-shadow:none}
+@media (max-width:520px){.btns{left:8px;right:8px;gap:5px;justify-content:center}button{font-size:14px;padding:0 11px;min-height:40px}.long{display:none}}
 button:focus-visible{outline:3px solid #d7261e;outline-offset:2px}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="Little race cars lapping Mount Panorama while spectators watch"></canvas>
 <div class="card" id="card"><h1>Mount Panorama</h1><p>Race day on the mountain. Scroll or pinch to zoom, drag to look around.</p></div>
-<div class="btns"><span class="seg"><button id="dry" aria-pressed="true">Dry</button><button id="wetb" aria-pressed="false">Wet</button></span><button id="pause">Pause</button><button id="reset">Reset view</button></div>
+<div class="btns"><span class="seg"><button id="dry" aria-pressed="true">Dry</button><button id="wetb" aria-pressed="false">Wet</button></span><span class="seg"><button id="wide" aria-pressed="true">Wide</button><button id="tall" aria-pressed="false">Tall</button></span><button id="pause">Pause</button><button id="reset" aria-label="Reset view">Reset<span class="long"> view</span></button></div>
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
@@ -175,23 +176,29 @@ function step(dt){
  }
 }
 // ---- camera, drag, wheel and pinch zoom
-let cw=0,ch=0,dpr=1,cam={x:IW/2,y:IH/2,z:1},minZ=.2,touched=false;
-function home(){const fit=Math.min(cw/IW,ch/IH),cover=Math.max(cw/IW,ch/IH);cam.z=cover;minZ=cover;cam.x=1260;cam.y=600;clampCam()}
-function clampCam(){const hw=cw/2/cam.z,hh=ch/2/cam.z;cam.x=hw*2>=IW?IW/2:Math.max(hw,Math.min(IW-hw,cam.x));cam.y=hh*2>=IH?IH/2:Math.max(hh,Math.min(IH-hh,cam.y))}
-function resize(){dpr=Math.min(2,devicePixelRatio||1);cw=innerWidth;ch=innerHeight;cv.width=cw*dpr;cv.height=ch*dpr;if(!touched)home();else clampCam()}
+let cw=0,ch=0,dpr=1,cam={x:IW/2,y:IH/2,z:1},minZ=.2,touched=false,rot=0,rotPicked=false;
+// Tall layout turns the picture a quarter turn clockwise, so the long side of the circuit runs down a phone screen
+const VW=()=>rot?ch:cw,VH=()=>rot?cw:ch;
+const s2w=(dx,dy)=>rot?[dy/cam.z,-dx/cam.z]:[dx/cam.z,dy/cam.z];   // screen offset -> world offset
+function home(){const cover=Math.max(VW()/IW,VH()/IH);cam.z=cover;minZ=cover;cam.x=rot?IW/2:1260;cam.y=rot?IH/2:600;clampCam()}
+function clampCam(){const hw=VW()/2/cam.z,hh=VH()/2/cam.z;cam.x=hw*2>=IW?IW/2:Math.max(hw,Math.min(IW-hw,cam.x));cam.y=hh*2>=IH?IH/2:Math.max(hh,Math.min(IH-hh,cam.y))}
+function resize(){dpr=Math.min(2,devicePixelRatio||1);cw=innerWidth;ch=innerHeight;cv.width=cw*dpr;cv.height=ch*dpr;if(!rotPicked)setRot(ch>cw?1:0,false);if(!touched)home();else{minZ=Math.max(VW()/IW,VH()/IH);cam.z=Math.max(cam.z,minZ);clampCam()}}
 addEventListener('resize',resize);
 const ptrs=new Map();let pinch=null;
-const zoomAt=(mx,my,nz)=>{const wx=cam.x+(mx-cw/2)/cam.z,wy=cam.y+(my-ch/2)/cam.z;cam.z=Math.max(minZ,Math.min(6,nz));cam.x=wx-(mx-cw/2)/cam.z;cam.y=wy-(my-ch/2)/cam.z;clampCam()};
+const zoomAt=(mx,my,nz)=>{let [ox,oy]=s2w(mx-cw/2,my-ch/2);const wx=cam.x+ox,wy=cam.y+oy;cam.z=Math.max(minZ,Math.min(6,nz));[ox,oy]=s2w(mx-cw/2,my-ch/2);cam.x=wx-ox;cam.y=wy-oy;clampCam()};
 const hideCard=()=>{if(!touched){touched=true;setTimeout(()=>document.getElementById('card').style.opacity=.0,2500)}};
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});hideCard();
  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:cam.z}}});
 cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;
- if(ptrs.size===1){cam.x-=(e.clientX-p.x)/cam.z;cam.y-=(e.clientY-p.y)/cam.z;clampCam()}
+ if(ptrs.size===1){const [ox,oy]=s2w(e.clientX-p.x,e.clientY-p.y);cam.x-=ox;cam.y-=oy;clampCam()}
  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(ptrs.size===2&&pinch){const [a,b]=[...ptrs.values()];zoomAt((a.x+b.x)/2,(a.y+b.y)/2,pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d)}});
 const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();hideCard();zoomAt(e.clientX,e.clientY,cam.z*Math.exp(-e.deltaY*.0015))},{passive:false});
+function setRot(r,picked){if(picked)rotPicked=true;if(r===rot&&!picked)return;const was=rot;rot=r;
+ document.getElementById('wide').setAttribute('aria-pressed',!r);document.getElementById('tall').setAttribute('aria-pressed',!!r);if(was!==r)home()}
+document.getElementById('wide').addEventListener('click',()=>setRot(0,true));document.getElementById('tall').addEventListener('click',()=>setRot(1,true));
 const setWet=w=>{wetT=w;document.getElementById('dry').setAttribute('aria-pressed',!w);document.getElementById('wetb').setAttribute('aria-pressed',!!w)};
 document.getElementById('dry').addEventListener('click',()=>setWet(0));document.getElementById('wetb').addEventListener('click',()=>setWet(1));
 document.getElementById('reset').addEventListener('click',()=>{home()});
@@ -246,13 +253,14 @@ function frame(now){
  const dt=Math.min(.05,(now-last)/1000);last=now;
  if(!paused){const sd=dt*2,k=Math.ceil(sd/.01);for(let j=0;j<k;j++)step(sd/k)}
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#c9a24b';ctx.fillRect(0,0,cw,ch);
- ctx.setTransform(dpr*cam.z,0,0,dpr*cam.z,dpr*(cw/2-cam.x*cam.z),dpr*(ch/2-cam.y*cam.z));
+ if(rot)ctx.setTransform(0,dpr*cam.z,-dpr*cam.z,0,dpr*(cw/2+cam.y*cam.z),dpr*(ch/2-cam.x*cam.z));
+ else ctx.setTransform(dpr*cam.z,0,0,dpr*cam.z,dpr*(cw/2-cam.x*cam.z),dpr*(ch/2-cam.y*cam.z));
  if(img.complete&&img.naturalWidth)ctx.drawImage(img,0,0,IW,IH);
  wet+=Math.sign(wetT-wet)*Math.min(Math.abs(wetT-wet),dt*.4);NOW=now/1000;
  if(wet>.001){ctx.globalCompositeOperation='multiply';ctx.globalAlpha=wet*.55;ctx.fillStyle='#7b889e';ctx.fillRect(0,0,IW,IH);ctx.globalCompositeOperation='source-over';
   if(wetLayer){ctx.globalAlpha=wet;ctx.drawImage(wetLayer,0,0)}ctx.globalAlpha=1;
   // little splashes on the ground where you're looking
-  const vx0=cam.x-cw/2/cam.z,vy0=cam.y-ch/2/cam.z,vw=cw/cam.z,vh=ch/cam.z;
+  const vw=VW()/cam.z,vh=VH()/cam.z,vx0=cam.x-vw/2,vy0=cam.y-vh/2;
   if(!paused)for(let k=0;k<vw*vh*wet*.00012;k++)SPL.push({x:vx0+R()*vw,y:vy0+R()*vh,l:.35});
   ctx.strokeStyle='rgba(220,230,245,.55)';ctx.lineWidth=.5;SPL=SPL.filter(p=>{p.l-=dt;if(p.l<=0)return false;const r=(.35-p.l)*6;ctx.globalAlpha=p.l/.35*wet;ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*.5,0,0,7);ctx.stroke();return true});ctx.globalAlpha=1}
  const t=now/1000;
