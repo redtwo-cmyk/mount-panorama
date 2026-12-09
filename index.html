@@ -227,7 +227,7 @@ $('pause').addEventListener('click',()=>setPause(!paused));setPause(false);
 // follow a race position: the camera glides along with whichever car is in that place
 let follow=0,zoomGoal=0;
 function setFollow(n){follow=n;document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===n));
- zoomGoal=n&&cam.z<minZ*2.2?minZ*2.8:0;if(n)hideCard()}
+ zoomGoal=n&&cam.z<minZ*1.65?minZ*2.1:0;if(n)hideCard()}
 document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>setFollow(+b.dataset.f)));
 // ---- drawing
 const K=.78;   // the picture is drawn looking down at an angle: ground is squashed vertically, and things have visible height
