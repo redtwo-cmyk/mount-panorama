@@ -70,7 +70,7 @@ const $=id=>document.getElementById(id);
 const Q=new URLSearchParams(location.hash.slice(1));
 const TRACKS={
  bathurst:{name:'Mount Panorama',blurb:'Race day on the mountain',IW:1655,IH:950,LAP_M:6213,img:'track.webp',walk:'walk.png',road:'road.png',start:[1399,688],home:[1260,600],car:'sc',ts:2,sz:1},
- wanneroo:{name:'Wanneroo Raceway',blurb:'Race day at Wanneroo',IW:1672,IH:941,LAP_M:2411,img:'wanneroo.webp',walk:'wanwalk.png',road:'wanroad.png',start:[1005,612],home:[900,480],car:'ff',ts:1.3,sz:1.2}};
+ wanneroo:{name:'Wanneroo Raceway',blurb:'Race day at Wanneroo',IW:1672,IH:941,LAP_M:2411,img:'wanneroo.webp',walk:'wanwalk.png',road:'wanroad.png',start:[1005,612],home:[900,480],car:'ff',ts:1.3,sz:1.2,over:['wanbridge.png',940,550]}};
 const TK=TRACKS[Q.get('t')]?Q.get('t'):'bathurst',TR=TRACKS[TK];
 const CK=['sc','ff'].includes(Q.get('c'))?Q.get('c'):TR.car;
 // Supercars: ~2 g in corners, ~300 km/h. Formula Fords: no wings, ~1.7 g, ~205 km/h, lighter on the brakes
@@ -177,6 +177,10 @@ roadImg.onload=()=>{const c=document.createElement('canvas');c.width=IW;c.height
  for(let k=0;k<320;k++){const p=T[Math.floor(r2()*N)],o=(r2()-.5)*12;g.fillStyle=`rgba(${160+r2()*40|0},${180+r2()*40|0},215,${.16+r2()*.22})`;g.beginPath();g.ellipse(p.x+p.nx*o,p.y+p.ny*o,1.2+r2()*4,.6+r2()*1.6,p.a,0,7);g.fill()}
  wetLayer=c};
 roadImg.src=TR.road;
+// things in the picture that the cars pass underneath (the pit bridge at Wanneroo), redrawn over the cars; a rain-tinted copy for the wet
+let over=null,overWet=null;
+if(TR.over){const o=new Image();o.onload=()=>{over=o;const c=document.createElement('canvas');c.width=o.width;c.height=o.height;const g=c.getContext('2d');
+ g.drawImage(o,0,0);g.globalCompositeOperation='multiply';g.fillStyle='rgba(123,136,158,.55)';g.fillRect(0,0,c.width,c.height);g.globalCompositeOperation='destination-in';g.drawImage(o,0,0);overWet=c};o.src=TR.over[0]}
 const mask=new Image();mask.onload=spawnPeople;mask.src=TR.walk;
 // ---- cars
 const LIV=[["#d7261e","#ffffff","stripe",88],["#0f8f8f","#111111","side",17],["#1d4fc4","#ffd23f","nose",6],["#1b1b1f","#39d353","stripe",97],["#f6f4ef","#ff6a13","split",9],["#ffd23f","#111111","side",25],["#7a3fbf","#e64b8b","split",2],["#1f7a3a","#f0c23a","stripe",55],["#ff7a1a","#14254f","nose",14],["#c8ccd2","#d7261e","side",33],
@@ -379,6 +383,7 @@ function frame(now){
  if(wet>.2&&!paused)for(const c of cars){if(c.v<25||c.px==null)continue;const th=Math.atan2(Math.sin(LA[ix(c)])/K,Math.cos(LA[ix(c)]));for(let k=0;k<c.v*wet*dt*.5;k++)SP.push({x:c.px-Math.cos(th)*5+(R()-.5)*3,y:c.py-Math.sin(th)*5*K+(R()-.5)*2-1,vx:-Math.cos(th)*(4+R()*6),vy:-Math.sin(th)*K*(4+R()*6)-R()*2,l:.6+R()*.5,m:1.1})}
  if(SP.length>700)SP.splice(0,SP.length-700);
  SP=SP.filter(p=>{p.l-=paused?0:dt;if(p.l<=0)return false;if(!paused){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.97;p.vy*=.97}ctx.fillStyle=`rgba(225,232,242,${Math.min(.35,p.l*.4)*wet})`;ctx.beginPath();ctx.arc(p.x,p.y,1.2+(1.1-p.l)*3,0,7);ctx.fill();return true});
+ if(over){ctx.drawImage(over,TR.over[1],TR.over[2]);if(wet>.01){ctx.globalAlpha=wet;ctx.drawImage(overWet,TR.over[1],TR.over[2]);ctx.globalAlpha=1}}
  const pd=paused?0:dt;people.sort((a,b)=>a.y-b.y);for(const q of people)drawPerson(q,t,pd);
  // a little position tag over the car being followed
  if(fc&&fc.px!=null){ctx.setTransform(dpr,0,0,dpr,0,0);const sx=rot?cw/2-(fc.py-cam.y)*cam.z:cw/2+(fc.px-cam.x)*cam.z,sy=(rot?ch/2+(fc.px-cam.x)*cam.z:ch/2+(fc.py-cam.y)*cam.z)-8-6*cam.z;
